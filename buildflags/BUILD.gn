@@ -12,6 +12,8 @@ buildflag_header("buildflags") {
     "ENABLE_PDF_VIEWER=$enable_pdf_viewer",
     "ENABLE_ELECTRON_EXTENSIONS=$enable_electron_extensions",
     "ENABLE_BUILTIN_SPELLCHECKER=$enable_builtin_spellchecker",
+    "ENABLE_ELECTRON_VIEWS_APPLICATION_MENU=$enable_electron_views_application_menu",
+    "ENABLE_NATIVE_CPP_WINUI_MENU=$enable_native_cpp_winui_menu",
     "ENABLE_PROMPT_API=$enable_prompt_api",
     "OVERRIDE_LOCATION_PROVIDER=$enable_fake_location_provider",
   ]

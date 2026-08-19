@@ -1,3 +1,5 @@
+import { loadWindowsUiProviderExport } from '@electron/internal/browser/windows-ui-provider';
+
 // TODO: Updating this file also required updating the module-keys file
 
 // Browser side modules, please sort alphabetically.
@@ -12,18 +14,18 @@ export const browserModuleList: ElectronInternal.ModuleEntry[] = [
   { name: 'contentTracing', loader: () => require('./content-tracing') },
   { name: 'crashReporter', loader: () => require('./crash-reporter') },
   { name: 'desktopCapturer', loader: () => require('./desktop-capturer') },
-  { name: 'dialog', loader: () => require('./dialog') },
+  { name: 'dialog', loader: () => loadWindowsUiProviderExport('dialog', () => require('./dialog')) },
   { name: 'globalShortcut', loader: () => require('./global-shortcut') },
   { name: 'ipcMain', loader: () => require('./ipc-main') },
   { name: 'ImageView', loader: () => require('./views/image-view') },
   { name: 'inAppPurchase', loader: () => require('./in-app-purchase') },
-  { name: 'Menu', loader: () => require('./menu') },
+  { name: 'Menu', loader: () => loadWindowsUiProviderExport('Menu', () => require('./menu')) },
   { name: 'MenuItem', loader: () => require('./menu-item') },
   { name: 'MessageChannelMain', loader: () => require('./message-channel') },
   { name: 'nativeTheme', loader: () => require('./native-theme') },
   { name: 'net', loader: () => require('./net') },
   { name: 'netLog', loader: () => require('./net-log') },
-  { name: 'Notification', loader: () => require('./notification') },
+  { name: 'Notification', loader: () => loadWindowsUiProviderExport('Notification', () => require('./notification')) },
   { name: 'powerMonitor', loader: () => require('./power-monitor') },
   { name: 'powerSaveBlocker', loader: () => require('./power-save-blocker') },
   { name: 'pushNotifications', loader: () => require('./push-notifications') },
@@ -36,7 +38,7 @@ export const browserModuleList: ElectronInternal.ModuleEntry[] = [
   { name: 'ShareMenu', loader: () => require('./share-menu') },
   { name: 'systemPreferences', loader: () => require('./system-preferences') },
   { name: 'TouchBar', loader: () => require('./touch-bar') },
-  { name: 'Tray', loader: () => require('./tray') },
+  { name: 'Tray', loader: () => loadWindowsUiProviderExport('Tray', () => require('./tray')) },
   { name: 'utilityProcess', loader: () => require('./utility-process') },
   { name: 'View', loader: () => require('./view') },
   { name: 'webContents', loader: () => require('./web-contents') },

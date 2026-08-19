@@ -1,5 +1,6 @@
 import type * as defaultMenuModule from '@electron/internal/browser/default-menu';
 import { defaultDesktopName } from '@electron/internal/browser/desktop-name';
+import { disposeWindowsUiProvider, initializeWindowsUiProvider } from '@electron/internal/browser/windows-ui-provider';
 
 import { EventEmitter } from 'events';
 import * as fs from 'fs';
@@ -18,6 +19,40 @@ process.argv.splice(1, 1);
 require('@electron/internal/common/init');
 
 process._linkedBinding('electron_browser_event_emitter').setEventEmitterPrototype(EventEmitter.prototype);
+
+// Resolve the application package before loading browser API modules so a
+// configured Windows UI provider is visible to Electron's own internal imports.
+const v8Util = process._linkedBinding('electron_common_v8_util');
+let packagePath = null;
+let packageJson = null;
+const searchPaths: string[] = v8Util.getHiddenValue(global, 'appSearchPaths');
+const searchPathsOnlyLoadASAR: boolean = v8Util.getHiddenValue(global, 'appSearchPathsOnlyLoadASAR');
+const getOrCreateArchive = process._getOrCreateArchive;
+delete process._getOrCreateArchive;
+
+if (process.resourcesPath) {
+  for (packagePath of searchPaths) {
+    try {
+      packagePath = path.join(process.resourcesPath, packagePath);
+      if (searchPathsOnlyLoadASAR && !getOrCreateArchive?.(packagePath)) {
+        continue;
+      }
+      packageJson = Module._load(path.join(packagePath, 'package.json'));
+      break;
+    } catch {
+      continue;
+    }
+  }
+}
+
+if (packageJson == null) {
+  process.nextTick(function () {
+    return process.exit(1);
+  });
+  throw new Error('Unable to find a valid app');
+}
+
+initializeWindowsUiProvider(packagePath!, packageJson);
 
 // Don't quit on fatal error.
 process.on('uncaughtException', function (error) {
@@ -39,6 +74,7 @@ process.on('uncaughtException', function (error) {
 
 // Emit 'exit' event on quit.
 const { app } = require('electron');
+app.once('quit', disposeWindowsUiProvider);
 
 app.on('quit', (_event: any, exitCode: number) => {
   process.emit('exit', exitCode);
@@ -90,40 +126,6 @@ require('@electron/internal/browser/rpc-server');
 
 // Load the guest view manager.
 require('@electron/internal/browser/guest-view-manager');
-
-// Now we try to load app's package.json.
-const v8Util = process._linkedBinding('electron_common_v8_util');
-let packagePath = null;
-let packageJson = null;
-const searchPaths: string[] = v8Util.getHiddenValue(global, 'appSearchPaths');
-const searchPathsOnlyLoadASAR: boolean = v8Util.getHiddenValue(global, 'appSearchPathsOnlyLoadASAR');
-// Borrow the _getOrCreateArchive asar helper
-const getOrCreateArchive = process._getOrCreateArchive;
-delete process._getOrCreateArchive;
-
-if (process.resourcesPath) {
-  for (packagePath of searchPaths) {
-    try {
-      packagePath = path.join(process.resourcesPath, packagePath);
-      if (searchPathsOnlyLoadASAR) {
-        if (!getOrCreateArchive?.(packagePath)) {
-          continue;
-        }
-      }
-      packageJson = Module._load(path.join(packagePath, 'package.json'));
-      break;
-    } catch {
-      continue;
-    }
-  }
-}
-
-if (packageJson == null) {
-  process.nextTick(function () {
-    return process.exit(1);
-  });
-  throw new Error('Unable to find a valid app');
-}
 
 // Set application's version.
 if (packageJson.version != null) {

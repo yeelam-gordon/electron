@@ -200,7 +200,8 @@ class NativeWindow : public views::WidgetDelegate {
   virtual bool IsContentProtected() const = 0;
   virtual void SetFocusable(bool focusable) {}
   virtual bool IsFocusable() const;
-  virtual void SetMenu(ElectronMenuModel* menu) {}
+  virtual bool SetMenu(ElectronMenuModel* menu, std::string* error);
+  virtual bool IsMenuModelActive(ElectronMenuModel* menu) const;
   virtual void SetParentWindow(NativeWindow* parent);
   virtual content::DesktopMediaID GetDesktopMediaID() const = 0;
   virtual gfx::NativeView GetNativeView() const = 0;
