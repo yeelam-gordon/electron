@@ -1,0 +1,20 @@
+{
+  "name": "dynwinrt-electron-three-way-winui-lazy",
+  "productName": "DynWinRT Electron - WinUI Lazy",
+  "version": "1.0.0",
+  "private": true,
+  "main": "main.cjs",
+  "comparison": {
+    "variant": "winui-lazy",
+    "title": "DynWinRT Electron - WinUI Lazy",
+    "iconFile": "winui-lazy.ico"
+  },
+  "electron": {
+    "windowsUi": {
+      "provider": "./windows-ui-provider.cjs",
+      "apiVersion": 1,
+      "fallback": "error",
+      "surfaces": ["Menu", "dialog", "Notification", "Tray"]
+    }
+  }
+}

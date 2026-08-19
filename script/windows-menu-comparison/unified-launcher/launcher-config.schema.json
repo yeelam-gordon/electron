@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://microsoft.com/dynwinrt/electron-comparison/launcher-config.schema.json",
+  "title": "DynWinRT Electron Comparison launcher configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "mode"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "built-in",
+        "js-lazy",
+        "native-cpp"
+      ]
+    }
+  }
+}

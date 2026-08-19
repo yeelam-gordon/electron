@@ -1,0 +1,23 @@
+{
+  "name": "electron-windows-menu-comparison",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "pwsh -NoProfile -File scripts/generate-winui.ps1",
+    "build": "pwsh -NoProfile -File scripts/build-menu-variants.ps1",
+    "install": "pwsh -NoProfile -File scripts/install-three-way-menu-comparison.ps1 -SkipLaunch",
+    "install:launcher": "pwsh -NoProfile -File scripts/install-launcher.ps1 -CreateDirectShortcuts",
+    "test:launcher": "pwsh -NoProfile -File scripts/test-launcher.ps1"
+  },
+  "dependencies": {
+    "koffi": "3.1.4"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "allowScripts": {
+    "electron": true,
+    "koffi@3.1.4": true
+  }
+}

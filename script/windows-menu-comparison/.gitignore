@@ -1,0 +1,7 @@
+artifacts/
+generated/
+node_modules/
+publish/
+unified-launcher/bin/
+unified-launcher/obj/
+*.log
