@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      id="content-security-policy"
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <title>Windows Shell Comparison</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <p class="eyebrow">Shared web workload</p>
+        <h1>Windows Shell Comparison</h1>
+        <p class="subtitle">
+          The content below is identical in Electron and the WinUI-menu variant.
+          Only the surrounding window, menu, dialogs, notifications, and runtime differ.
+        </p>
+      </section>
+
+      <section class="grid" aria-label="Comparison criteria">
+        <article class="card">
+          <span class="icon" aria-hidden="true">◫</span>
+          <h2>Native shell</h2>
+          <p>Compare title bar, application menu, focus behavior, and system integration.</p>
+        </article>
+        <article class="card">
+          <span class="icon" aria-hidden="true">⚡</span>
+          <h2>Process cost</h2>
+          <p>Measure startup time, process count, idle working set, and executable footprint.</p>
+        </article>
+        <article class="card">
+          <span class="icon" aria-hidden="true">♿</span>
+          <h2>Accessibility</h2>
+          <p>Inspect keyboard navigation, contrast themes, Narrator, and automation trees.</p>
+        </article>
+      </section>
+
+      <section class="workload">
+        <div>
+          <label for="task">Sample task</label>
+          <input id="task" value="Review native Windows shell feasibility" />
+        </div>
+        <button id="add">Add activity</button>
+      </section>
+
+      <ol id="activity" aria-live="polite">
+        <li>Application content initialized.</li>
+      </ol>
+    </main>
+    <script src="./renderer.js"></script>
+  </body>
+</html>

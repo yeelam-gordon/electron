@@ -1,0 +1,12 @@
+{
+  "name": "dynwinrt-electron-three-way-native-cpp-winui",
+  "productName": "DynWinRT Electron - Native C++ WinUI",
+  "version": "1.0.0",
+  "private": true,
+  "main": "main.cjs",
+  "comparison": {
+    "variant": "native-cpp-winui",
+    "title": "DynWinRT Electron - Native C++ WinUI",
+    "iconFile": "native-cpp-winui.ico"
+  }
+}

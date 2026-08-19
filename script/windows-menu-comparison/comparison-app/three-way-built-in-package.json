@@ -1,0 +1,12 @@
+{
+  "name": "dynwinrt-electron-three-way-built-in",
+  "productName": "DynWinRT Electron - BuiltIn",
+  "version": "1.0.0",
+  "private": true,
+  "main": "main.cjs",
+  "comparison": {
+    "variant": "built-in",
+    "title": "DynWinRT Electron - BuiltIn",
+    "iconFile": "built-in.ico"
+  }
+}

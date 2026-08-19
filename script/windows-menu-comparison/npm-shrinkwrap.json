@@ -1,11 +1,11 @@
 {
-  "name": "electron-windows-ui-provider-example",
+  "name": "electron-windows-menu-comparison",
   "version": "0.1.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
-      "name": "electron-windows-ui-provider-example",
+      "name": "electron-windows-menu-comparison",
       "version": "0.1.0",
       "hasInstallScript": true,
       "dependencies": {
