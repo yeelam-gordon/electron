@@ -663,6 +663,7 @@ auto_filenames = {
     "lib/browser/print-to-pdf.ts",
     "lib/browser/rpc-server.ts",
     "lib/browser/web-view-events.ts",
+    "lib/browser/windows-ui-provider.ts",
     "lib/common/api/module-list.ts",
     "lib/common/api/native-image.ts",
     "lib/common/api/net-client-request.ts",

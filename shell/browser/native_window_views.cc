@@ -91,6 +91,7 @@
 #include "shell/browser/ui/views/win_frame_view.h"
 #include "shell/browser/ui/win/electron_desktop_native_widget_aura.h"
 #include "shell/browser/ui/win/electron_desktop_window_tree_host_win.h"
+#include "shell/browser/ui/win/windows_application_menu_renderer.h"
 #include "shell/common/color_util.h"
 #include "skia/ext/skia_utils_win.h"
 #include "ui/display/win/screen_win.h"
@@ -206,11 +207,16 @@ NativeWindowViews::NativeWindowViews(const int32_t base_window_id,
                                      const gin_helper::Dictionary& options,
                                      NativeWindow* parent)
     : NativeWindow{base_window_id, options, parent} {
+#if BUILDFLAG(IS_WIN)
+  windows_application_menu_renderer_ =
+      CreateWindowsApplicationMenuRenderer(this, &root_view_);
+#endif
+
   if (std::string val; options.Get(options::kTitle, &val))
     SetTitle(val);
 
   if (bool val; options.Get(options::kAutoHideMenuBar, &val))
-    root_view_.SetAutoHideMenuBar(val);
+    SetAutoHideMenuBar(val);
 
 #if BUILDFLAG(IS_WIN)
   // On Windows we rely on the CanResize() to indicate whether window can be
@@ -476,6 +482,13 @@ NativeWindowViews::NativeWindowViews(const int32_t base_window_id,
 }
 
 NativeWindowViews::~NativeWindowViews() {
+#if BUILDFLAG(IS_WIN)
+  if (windows_application_menu_renderer_) {
+    windows_application_menu_renderer_->OnWindowDestroying();
+    windows_application_menu_renderer_.reset();
+  }
+#endif
+
   widget()->RemoveObserver(this);
 
 #if BUILDFLAG(IS_WIN)
@@ -1469,13 +1482,14 @@ bool NativeWindowViews::IsFocusable() const {
 #endif
 }
 
-void NativeWindowViews::SetMenu(ElectronMenuModel* menu_model) {
+bool NativeWindowViews::SetMenu(ElectronMenuModel* menu_model,
+                                std::string* error) {
 #if BUILDFLAG(IS_LINUX)
   // Remove global menu bar.
   if (global_menu_bar_ && menu_model == nullptr) {
     global_menu_bar_.reset();
     root_view_.UnregisterAcceleratorsWithFocusManager();
-    return;
+    return true;
   }
 
   // Use global application menu bar when possible.
@@ -1489,22 +1503,35 @@ void NativeWindowViews::SetMenu(ElectronMenuModel* menu_model) {
     if (global_menu_bar_->IsServerStarted()) {
       root_view_.RegisterAcceleratorsWithFocusManager(menu_model);
       global_menu_bar_->SetMenu(menu_model);
-      return;
+      return true;
     }
   }
 #endif
 
   // Should reset content size when setting menu.
   gfx::Size content_size = GetContentSize();
+#if BUILDFLAG(IS_WIN)
+  const bool had_menu = windows_application_menu_renderer_->HasMenu();
+#else
+  const bool had_menu = root_view_.HasMenu();
+#endif
   bool should_reset_size = use_content_size_ && has_frame() &&
-                           !IsMenuBarAutoHide() &&
-                           ((!!menu_model) != root_view_.HasMenu());
+                           !IsMenuBarAutoHide() && ((!!menu_model) != had_menu);
 
+#if BUILDFLAG(IS_WIN)
+  if (!windows_application_menu_renderer_->SetMenu(menu_model, error))
+    return false;
+#else
   root_view_.SetMenu(menu_model);
+#endif
 
   if (should_reset_size) {
     // Enlarge the size constraints for the menu.
+#if BUILDFLAG(IS_WIN)
+    int menu_bar_height = windows_application_menu_renderer_->GetMenuHeight();
+#else
     int menu_bar_height = root_view_.GetMenuBarHeight();
+#endif
     extensions::SizeConstraints constraints = GetContentSizeConstraints();
     if (constraints.HasMinimumSize()) {
       gfx::Size min_size = constraints.GetMinimumSize();
@@ -1521,6 +1548,7 @@ void NativeWindowViews::SetMenu(ElectronMenuModel* menu_model) {
     // Resize the window to make sure content size is not changed.
     SetContentSize(content_size);
   }
+  return true;
 }
 
 void NativeWindowViews::SetParentWindow(NativeWindow* parent) {
@@ -1604,21 +1632,53 @@ void NativeWindowViews::SetOverlayIcon(const gfx::Image& overlay,
 #endif
 }
 
+bool NativeWindowViews::IsMenuModelActive(ElectronMenuModel* menu_model) const {
+#if BUILDFLAG(IS_WIN)
+  return windows_application_menu_renderer_->IsMenuModel(menu_model);
+#else
+  static_cast<void>(menu_model);
+  return true;
+#endif
+}
+
 void NativeWindowViews::SetAutoHideMenuBar(bool auto_hide) {
+#if BUILDFLAG(IS_WIN)
+  windows_application_menu_renderer_->SetAutoHide(auto_hide);
+#else
   root_view_.SetAutoHideMenuBar(auto_hide);
+#endif
 }
 
 bool NativeWindowViews::IsMenuBarAutoHide() const {
+#if BUILDFLAG(IS_WIN)
+  return windows_application_menu_renderer_->IsAutoHide();
+#else
   return root_view_.is_menu_bar_auto_hide();
+#endif
 }
 
 void NativeWindowViews::SetMenuBarVisibility(bool visible) {
+#if BUILDFLAG(IS_WIN)
+  windows_application_menu_renderer_->SetVisible(visible);
+#else
   root_view_.SetMenuBarVisibility(visible);
+#endif
 }
 
 bool NativeWindowViews::IsMenuBarVisible() const {
+#if BUILDFLAG(IS_WIN)
+  return windows_application_menu_renderer_->IsVisible();
+#else
   return root_view_.is_menu_bar_visible();
+#endif
 }
+
+#if BUILDFLAG(IS_WIN)
+WindowsApplicationMenuDiagnostics
+NativeWindowViews::GetWindowsApplicationMenuDiagnostics() const {
+  return windows_application_menu_renderer_->GetDiagnostics();
+}
+#endif
 
 bool NativeWindowViews::IsSnapped() const {
 #if BUILDFLAG(IS_WIN)
@@ -1793,8 +1853,17 @@ gfx::Rect NativeWindowViews::ContentBoundsToWindowBounds(
 #endif
   }
 
-  if (root_view_.HasMenu() && root_view_.is_menu_bar_visible()) {
-    int menu_bar_height = root_view_.GetMenuBarHeight();
+#if BUILDFLAG(IS_WIN)
+  const bool has_visible_menu = windows_application_menu_renderer_->HasMenu() &&
+                                windows_application_menu_renderer_->IsVisible();
+  const int menu_bar_height =
+      windows_application_menu_renderer_->GetMenuHeight();
+#else
+  const bool has_visible_menu =
+      root_view_.HasMenu() && root_view_.is_menu_bar_visible();
+  const int menu_bar_height = root_view_.GetMenuBarHeight();
+#endif
+  if (has_visible_menu) {
     window_bounds.set_y(window_bounds.y() - menu_bar_height);
     window_bounds.set_height(window_bounds.height() + menu_bar_height);
   }
@@ -1824,8 +1893,17 @@ gfx::Rect NativeWindowViews::WindowBoundsToContentBounds(
   }
 #endif
 
-  if (root_view_.HasMenu() && root_view_.is_menu_bar_visible()) {
-    int menu_bar_height = root_view_.GetMenuBarHeight();
+#if BUILDFLAG(IS_WIN)
+  const bool has_visible_menu = windows_application_menu_renderer_->HasMenu() &&
+                                windows_application_menu_renderer_->IsVisible();
+  const int menu_bar_height =
+      windows_application_menu_renderer_->GetMenuHeight();
+#else
+  const bool has_visible_menu =
+      root_view_.HasMenu() && root_view_.is_menu_bar_visible();
+  const int menu_bar_height = root_view_.GetMenuBarHeight();
+#endif
+  if (has_visible_menu) {
     content_bounds.set_y(content_bounds.y() + menu_bar_height);
     content_bounds.set_height(content_bounds.height() - menu_bar_height);
   }
@@ -1900,7 +1978,11 @@ void NativeWindowViews::OnWidgetActivationChanged(views::Widget* changed_widget,
   if (!active && IsMenuBarAutoHide() && IsMenuBarVisible())
     SetMenuBarVisibility(false);
 
+#if BUILDFLAG(IS_WIN)
+  windows_application_menu_renderer_->ResetAltState();
+#else
   root_view_.ResetAltState();
+#endif
 }
 
 void NativeWindowViews::OnWidgetBoundsChanged(views::Widget* changed_widget,
@@ -1933,9 +2015,17 @@ void NativeWindowViews::OnWidgetBoundsChanged(views::Widget* changed_widget,
     NotifyWindowResize();
     widget_size_ = new_bounds.size();
   }
+
+#if BUILDFLAG(IS_WIN)
+  windows_application_menu_renderer_->OnWindowBoundsChanged();
+#endif
 }
 
 void NativeWindowViews::OnWidgetDestroying(views::Widget* widget) {
+#if BUILDFLAG(IS_WIN)
+  windows_application_menu_renderer_->OnWindowDestroying();
+#endif
+
   if (aura::Window* window = GetNativeWindow())
     window->RemovePreTargetHandler(this);
 
@@ -2056,7 +2146,11 @@ void NativeWindowViews::HandleKeyboardEvent(
 
   keyboard_event_handler_.HandleKeyboardEvent(event,
                                               root_view_.GetFocusManager());
+#if BUILDFLAG(IS_WIN)
+  windows_application_menu_renderer_->HandleKeyEvent(event);
+#else
   root_view_.HandleKeyEvent(event);
+#endif
 }
 
 void NativeWindowViews::OnMouseEvent(ui::MouseEvent* event) {
@@ -2064,7 +2158,11 @@ void NativeWindowViews::OnMouseEvent(ui::MouseEvent* event) {
     return;
 
   // Alt+Click should not toggle menu bar.
+#if BUILDFLAG(IS_WIN)
+  windows_application_menu_renderer_->ResetAltState();
+#else
   root_view_.ResetAltState();
+#endif
 
 #if BUILDFLAG(IS_LINUX)
   if (event->changed_button_flags() == ui::EF_BACK_MOUSE_BUTTON)

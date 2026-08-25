@@ -43,6 +43,11 @@ class NativeFrameViewLinux;
 class GlobalMenuBarX11;
 #endif
 
+#if BUILDFLAG(IS_WIN)
+class WindowsApplicationMenuRenderer;
+struct WindowsApplicationMenuDiagnostics;
+#endif
+
 #if BUILDFLAG(SUPPORTS_OZONE_X11)
 class EventDisabler;
 #endif
@@ -134,7 +139,8 @@ class NativeWindowViews : public NativeWindow,
   bool IsContentProtected() const override;
   void SetFocusable(bool focusable) override;
   bool IsFocusable() const override;
-  void SetMenu(ElectronMenuModel* menu_model) override;
+  bool SetMenu(ElectronMenuModel* menu_model, std::string* error) override;
+  bool IsMenuModelActive(ElectronMenuModel* menu_model) const override;
   void SetParentWindow(NativeWindow* parent) override;
   gfx::NativeView GetNativeView() const override;
   gfx::NativeWindow GetNativeWindow() const override;
@@ -176,6 +182,9 @@ class NativeWindowViews : public NativeWindow,
                           gin::Arguments* args);
 
 #if BUILDFLAG(IS_WIN)
+  WindowsApplicationMenuDiagnostics GetWindowsApplicationMenuDiagnostics()
+      const;
+
   // Catch-all message handling and filtering. Called before
   // HWNDMessageHandler's built-in handling, which may preempt some
   // expectations in Views/Aura if messages are consumed. Returns true if the
@@ -312,6 +321,9 @@ class NativeWindowViews : public NativeWindow,
   bool rounded_corner_ = true;
 
 #if BUILDFLAG(IS_WIN)
+
+  std::unique_ptr<WindowsApplicationMenuRenderer>
+      windows_application_menu_renderer_;
 
   ui::mojom::WindowShowState last_window_state_;
 

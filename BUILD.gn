@@ -490,6 +490,53 @@ action("electron_generate_node_defines") {
   args = [ rebase_path(target_gen_dir) ] + rebase_path(inputs)
 }
 
+if (is_win && enable_native_cpp_winui_menu) {
+  assert(electron_winappsdk_dir != "",
+         "enable_native_cpp_winui_menu requires electron_winappsdk_dir")
+
+  copy("electron_native_cpp_winui_runtime") {
+    sources = [ electron_winappsdk_dir + "/bin/" + current_cpu +
+                "/Microsoft.WindowsAppRuntime.Bootstrap.dll" ]
+    outputs = [ "$root_out_dir/{{source_file_part}}" ]
+  }
+
+  static_library("electron_native_cpp_winui_menu") {
+    sources = [
+      "shell/browser/ui/win/windows_application_menu_renderer_winui.cc",
+      "shell/browser/ui/win/windows_application_menu_renderer_winui.h",
+    ]
+
+    include_dirs = [
+      ".",
+      electron_winappsdk_dir + "/include",
+      electron_winappsdk_dir + "/include/winrt",
+    ]
+
+    configs -= [
+      "//build/config/clang:find_bad_constructs",
+      "//build/config/clang:unsafe_buffers",
+      "//build/config/compiler:chromium_code",
+      "//build/config/compiler:no_exceptions",
+    ]
+    configs += [
+      "//build/config/compiler:exceptions",
+      "//build/config/compiler:no_chromium_code",
+    ]
+    cflags_cc = [ "-Wno-c++98-compat-extra-semi" ]
+
+    deps = [
+      ":resources",
+      "buildflags",
+      "//base",
+      "//components/input",
+      "//content/public/browser",
+      "//ui/base",
+      "//ui/native_theme",
+      "//ui/views",
+    ]
+  }
+}
+
 source_set("electron_lib") {
   configs += [
     "//v8:external_startup_data",
@@ -805,7 +852,11 @@ source_set("electron_lib") {
     ]
   }
   if (is_win) {
-    libs += [ "dwmapi.lib" ]
+    libs += [
+      "dwmapi.lib",
+      "ole32.lib",
+      "runtimeobject.lib",
+    ]
     sources += [ "shell/common/asar/archive_win.cc" ]
     deps += [
       "//components/app_launch_prefetch",
@@ -815,6 +866,23 @@ source_set("electron_lib") {
       "//ui/wm",
       "//ui/wm/public",
     ]
+    if (enable_native_cpp_winui_menu) {
+      sources -= [
+        "shell/browser/ui/views/menu_bar.cc",
+        "shell/browser/ui/views/menu_bar.h",
+        "shell/browser/ui/views/menu_delegate.cc",
+        "shell/browser/ui/views/menu_delegate.h",
+        "shell/browser/ui/views/submenu_button.cc",
+        "shell/browser/ui/views/submenu_button.h",
+      ]
+      sources += [
+        "shell/browser/ui/win/windows_application_menu_renderer_native.cc",
+        "shell/browser/ui/win/windows_application_menu_renderer_winui.h",
+      ]
+      deps += [ ":electron_native_cpp_winui_menu" ]
+    } else {
+      sources += [ "shell/browser/ui/win/windows_application_menu_renderer.cc" ]
+    }
     public_deps += [
       "//sandbox/win:sandbox",
       "//third_party/crashpad/crashpad/handler",
@@ -1680,8 +1748,16 @@ if (is_mac) {
         "//chrome/app:exit_code_watcher",
         "//components/crash/core/app:run_as_crashpad_handler",
       ]
+      if (enable_native_cpp_winui_menu) {
+        data += [ "$root_out_dir/Microsoft.WindowsAppRuntime.Bootstrap.dll" ]
+        data_deps += [ ":electron_native_cpp_winui_runtime" ]
+      }
 
       ldflags = [ "/DELAYLOAD:ffmpeg.dll" ]
+      if (electron_application_menu_link_map) {
+        ldflags += [ "/MAP:" +
+                     rebase_path("$root_out_dir/electron.map", root_build_dir) ]
+      }
 
       libs = [
         "comctl32.lib",
@@ -2020,6 +2096,28 @@ group("copy_node_headers") {
 
 group("node_headers") {
   public_deps = [ ":tar_node_headers" ]
+}
+
+if (is_win) {
+  test("electron_windows_application_menu_model_unittests") {
+    sources = [
+      "shell/browser/ui/win/windows_application_menu_model.cc",
+      "shell/browser/ui/win/windows_application_menu_model_unittest.cc",
+    ]
+
+    include_dirs = [ "." ]
+
+    deps = [
+      "//base",
+      "//base:i18n",
+      "//base/test:run_all_unittests",
+      "//base/test:test_support",
+      "//testing/gtest",
+      "//ui/base",
+      "//ui/gfx:test_support",
+      "//ui/menus",
+    ]
+  }
 }
 
 group("testing_build") {

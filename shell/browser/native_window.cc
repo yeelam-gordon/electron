@@ -169,6 +169,14 @@ NativeWindow::~NativeWindow() {
   NotifyWindowClosed();
 }
 
+bool NativeWindow::SetMenu(ElectronMenuModel* menu, std::string* error) {
+  return true;
+}
+
+bool NativeWindow::IsMenuModelActive(ElectronMenuModel*) const {
+  return true;
+}
+
 void NativeWindow::InitFromOptions(const gin_helper::Dictionary& options) {
   // Setup window from options.
   const bool use_content_size =

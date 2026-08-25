@@ -1,0 +1,106 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Microsoft <windows-ui@electron.invalid>
+Date: Mon, 17 Aug 2026 15:05:00 +0800
+Subject: feat: add Windows message pre-translation callback
+
+Expose a UI-thread callback before TranslateMessage/DispatchMessage so
+embedders can integrate Windows App SDK XAML islands.
+
+diff --git a/base/message_loop/message_pump_win.cc b/base/message_loop/message_pump_win.cc
+index 908f0cdf45..19a8fd662d 100644
+--- a/base/message_loop/message_pump_win.cc
++++ b/base/message_loop/message_pump_win.cc
+@@ -200,6 +200,12 @@ MessagePumpForUI::ResetNativeEventObserverForTesting(
+   return old_observer;
+ }
+ 
++void MessagePumpForUI::SetPreTranslateMessageCallback(
++    PreTranslateMessageCallback callback) {
++  DCHECK_CALLED_ON_VALID_THREAD(bound_thread_);
++  pre_translate_message_callback_ = std::move(callback);
++}
++
+ //-----------------------------------------------------------------------------
+ // MessagePumpForUI private:
+ 
+@@ -621,6 +627,11 @@ bool MessagePumpForUI::ProcessMessageHelper(const MSG& msg) {
+     return ProcessPumpReplacementMessage();
+   }
+ 
++  if (pre_translate_message_callback_ &&
++      pre_translate_message_callback_.Run(msg)) {
++    return true;
++  }
++
+   run_state_->delegate->BeginNativeWorkBeforeDoWork();
+   auto scoped_do_work_item = run_state_->delegate->BeginWorkItem();
+ 
+diff --git a/base/message_loop/message_pump_win.h b/base/message_loop/message_pump_win.h
+index aedcd1a168..12aaa0c538 100644
+--- a/base/message_loop/message_pump_win.h
++++ b/base/message_loop/message_pump_win.h
+@@ -13,6 +13,7 @@
+ 
+ #include "base/base_export.h"
+ #include "base/compiler_specific.h"
++#include "base/functional/callback.h"
+ #include "base/location.h"
+ #include "base/memory/raw_ptr.h"
+ #include "base/message_loop/message_pump.h"
+@@ -132,6 +133,8 @@ class BASE_EXPORT MessagePumpWin : public MessagePump {
+ //
+ class BASE_EXPORT MessagePumpForUI : public MessagePumpWin {
+  public:
++  using PreTranslateMessageCallback = RepeatingCallback<bool(const MSG&)>;
++
+   MessagePumpForUI();
+   ~MessagePumpForUI() override;
+ 
+@@ -159,6 +162,9 @@ class BASE_EXPORT MessagePumpForUI : public MessagePumpWin {
+   NativeEventObserver* ResetNativeEventObserverForTesting(
+       NativeEventObserver* observer);
+ 
++  void SetPreTranslateMessageCallback(
++      PreTranslateMessageCallback callback);
++
+  private:
+   bool MessageCallback(UINT message,
+                        WPARAM wparam,
+@@ -211,6 +217,7 @@ class BASE_EXPORT MessagePumpForUI : public MessagePumpWin {
+   WakeupState wakeup_state_ = WakeupState::kInactive;
+ 
+   raw_ptr<NativeEventObserver> native_event_observer_ = nullptr;
++  PreTranslateMessageCallback pre_translate_message_callback_;
+ 
+   uintptr_t next_peek_message_event_id_ = reinterpret_cast<uintptr_t>(this);
+ };
+diff --git a/base/task/current_thread.cc b/base/task/current_thread.cc
+index dd959f737c..93d856eefe 100644
+--- a/base/task/current_thread.cc
++++ b/base/task/current_thread.cc
+@@ -195,6 +195,11 @@ CurrentUIThread::ResetNativeEventObserverForTesting(
+     MessagePumpForUI::NativeEventObserver* observer) {
+   return GetMessagePumpForUI()->ResetNativeEventObserverForTesting(observer);
+ }
++
++void CurrentUIThread::SetPreTranslateMessageCallback(
++    MessagePumpForUI::PreTranslateMessageCallback callback) {
++  GetMessagePumpForUI()->SetPreTranslateMessageCallback(std::move(callback));
++}
+ #endif  // BUILDFLAG(IS_WIN)
+ 
+ //------------------------------------------------------------------------------
+diff --git a/base/task/current_thread.h b/base/task/current_thread.h
+index 2bf2f919fe..5e608ffcca 100644
+--- a/base/task/current_thread.h
++++ b/base/task/current_thread.h
+@@ -285,6 +285,9 @@ class BASE_EXPORT CurrentUIThread : public CurrentThread {
+   // Returns the previous observer.
+   MessagePumpForUI::NativeEventObserver* ResetNativeEventObserverForTesting(
+       MessagePumpForUI::NativeEventObserver* observer);
++
++  void SetPreTranslateMessageCallback(
++      MessagePumpForUI::PreTranslateMessageCallback callback);
+ #endif
+ 
+  private:
