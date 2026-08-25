@@ -1,0 +1,19 @@
+{
+  "name": "electron-windows-ui-provider-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "pwsh -NoProfile -File scripts/generate-winui.ps1",
+    "test:provider": "pwsh -NoProfile -File scripts/test-provider-example.ps1"
+  },
+  "dependencies": {
+    "koffi": "3.1.4"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "allowScripts": {
+    "koffi@3.1.4": true
+  }
+}
