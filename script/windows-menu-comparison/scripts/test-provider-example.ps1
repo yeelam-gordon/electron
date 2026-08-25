@@ -16,10 +16,28 @@ $ErrorActionPreference = "Stop"
 $workspace = Split-Path -Parent $PSScriptRoot
 $appSource = Join-Path $workspace "provider-demo"
 $stageRoot = Join-Path $ElectronOutput "windows-ui-provider-example"
-$appRoot = Join-Path $stageRoot "app"
+$appRoot = Join-Path $stageRoot "resources\app"
 $diagnosticsPath = Join-Path $stageRoot "diagnostics.json"
 $electronExe = Join-Path $ElectronOutput "electron.exe"
+$stagedElectronExe = Join-Path $stageRoot "provider-example.exe"
 $chromiumRoot = Split-Path -Parent $ElectronSource
+$runtimeFiles = @(
+    "chrome_100_percent.pak",
+    "chrome_200_percent.pak",
+    "d3dcompiler_47.dll",
+    "dxcompiler.dll",
+    "dxil.dll",
+    "ffmpeg.dll",
+    "icudtl.dat",
+    "libEGL.dll",
+    "libGLESv2.dll",
+    "resources.pak",
+    "snapshot_blob.bin",
+    "v8_context_snapshot.bin",
+    "vk_swiftshader.dll",
+    "vk_swiftshader_icd.json",
+    "vulkan-1.dll"
+)
 
 function Assert-File([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
@@ -31,6 +49,14 @@ function Assert-Directory([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
         throw "Required directory is missing: $Path"
     }
+}
+
+function New-HardLinkFile([string]$Source, [string]$Destination) {
+    Assert-File $Source
+    New-Item -ItemType Directory -Path (Split-Path -Parent $Destination) `
+        -Force | Out-Null
+    New-Item -ItemType HardLink -Path $Destination -Target $Source |
+        Out-Null
 }
 
 if (
@@ -75,12 +101,37 @@ Assert-Directory (Join-Path $workspace "node_modules\koffi")
 Assert-Directory (
     Join-Path $workspace "node_modules\@koromix\koffi-win32-x64"
 )
+foreach ($file in $runtimeFiles) {
+    Assert-File (Join-Path $ElectronOutput $file)
+}
+Assert-File (Join-Path $ElectronOutput "resources\default_app.asar")
+Assert-File (Join-Path $ElectronOutput "locales\en-US.pak")
 $bootstrap = Join-Path $WindowsAppSdkDir `
     "bin\x64\Microsoft.WindowsAppRuntime.Bootstrap.dll"
 Assert-File $bootstrap
 
 if (Test-Path -LiteralPath $stageRoot) {
     Remove-Item -LiteralPath $stageRoot -Recurse -Force
+}
+New-Item -ItemType Directory -Path $stageRoot -Force | Out-Null
+New-HardLinkFile -Source $electronExe -Destination $stagedElectronExe
+foreach ($file in $runtimeFiles) {
+    New-HardLinkFile -Source (Join-Path $ElectronOutput $file) `
+        -Destination (Join-Path $stageRoot $file)
+}
+New-HardLinkFile `
+    -Source (Join-Path $ElectronOutput "resources\default_app.asar") `
+    -Destination (Join-Path $stageRoot "resources\default_app.asar")
+New-HardLinkFile -Source (Join-Path $ElectronOutput "locales\en-US.pak") `
+    -Destination (Join-Path $stageRoot "locales\en-US.pak")
+$currentLocale = "$((Get-UICulture).Name).pak"
+$currentLocaleSource = Join-Path $ElectronOutput "locales\$currentLocale"
+if (
+    $currentLocale -ne "en-US.pak" -and
+    (Test-Path -LiteralPath $currentLocaleSource -PathType Leaf)
+) {
+    New-HardLinkFile -Source $currentLocaleSource `
+        -Destination (Join-Path $stageRoot "locales\$currentLocale")
 }
 New-Item -ItemType Directory -Path $appRoot -Force | Out-Null
 Copy-Item (Join-Path $appSource "main.cjs") $appRoot
@@ -110,8 +161,7 @@ New-Item -ItemType Directory -Path $winappBin -Force | Out-Null
 Copy-Item $bootstrap $winappBin
 
 $startInfo = [Diagnostics.ProcessStartInfo]::new()
-$startInfo.FileName = $electronExe
-$startInfo.ArgumentList.Add($appRoot)
+$startInfo.FileName = $stagedElectronExe
 $startInfo.UseShellExecute = $false
 $startInfo.Environment["ELECTRON_WINDOWS_UI_PROVIDER_DIAGNOSTICS"] = `
     $diagnosticsPath
