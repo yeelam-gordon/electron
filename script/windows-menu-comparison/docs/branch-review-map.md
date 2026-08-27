@@ -6,7 +6,7 @@ This repository split is organized around three branch roles:
 | --- | --- | --- | --- |
 | `yeelam/dynwinrt-winui-menu-provider` | `ff486b47fe` | dynwinrt provider-only implementation | `lib/browser/**`, `docs/tutorial/windows-ui-provider.md`, provider demo scripts |
 | `yeelam/native-cpp-winui-menu` | `b51e744a40` | strict native C++/WinUI implementation | `shell/browser/**`, `build/**`, `buildflags/**`, Chromium patch files |
-| `yeelam/winui-menu-combined` | `b0202aea9e` | merged prototype plus comparison launcher | both branch roots plus `script/windows-menu-comparison/{comparison-app,shared,unified-launcher,Assets}` |
+| `yeelam/winui-menu-combined` | see branch tip | merged prototype plus comparison launcher | both branch roots plus `script/windows-menu-comparison/{comparison-app,shared,unified-launcher,Assets}` |
 
 ## Compare links
 
