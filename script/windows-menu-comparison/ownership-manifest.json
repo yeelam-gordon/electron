@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "baseCommit": "0bc851724825d4100460f6000c77f6ead885381e",
+  "comparisonTags": [
+    "backup/native-winui-menu-comparison-20260825",
+    "backup/native-winui-menu-implementation-20260825"
+  ],
+  "branches": [
+    {
+      "name": "yeelam/dynwinrt-winui-menu-provider",
+      "role": "provider-only",
+      "owns": [
+        "docs/tutorial/windows-ui-provider.md",
+        "lib/browser/api/module-list.ts",
+        "lib/browser/init.ts",
+        "lib/browser/windows-ui-provider.ts",
+        "script/windows-menu-comparison/.gitignore",
+        "script/windows-menu-comparison/README.md",
+        "script/windows-menu-comparison/npm-shrinkwrap.json",
+        "script/windows-menu-comparison/package.json",
+        "script/windows-menu-comparison/provider-demo/**",
+        "script/windows-menu-comparison/scripts/deterministic-fingerprint.ps1",
+        "script/windows-menu-comparison/scripts/generate-winui.ps1",
+        "script/windows-menu-comparison/scripts/test-provider-example.ps1",
+        "spec/windows-ui-provider-spec.ts"
+      ],
+      "mustNotContain": [
+        "BUILD.gn",
+        "build/**",
+        "buildflags/**",
+        "filenames.gni",
+        "filenames.auto.gni",
+        "patches/chromium/**",
+        "shell/browser/**",
+        "spec/native-cpp-winui-menu-spec.ts",
+        "script/windows-menu-comparison/comparison-app/**",
+        "script/windows-menu-comparison/shared/**",
+        "script/windows-menu-comparison/unified-launcher/**",
+        "script/windows-menu-comparison/scripts/build-menu-variants.ps1",
+        "script/windows-menu-comparison/scripts/install-launcher.ps1",
+        "script/windows-menu-comparison/scripts/install-three-way-menu-comparison.ps1",
+        "script/windows-menu-comparison/scripts/start-three-way-menu-apps.ps1",
+        "script/windows-menu-comparison/scripts/test-launcher.ps1"
+      ]
+    },
+    {
+      "name": "yeelam/native-cpp-winui-menu",
+      "role": "native-cpp",
+      "owns": [
+        "BUILD.gn",
+        "build/electron_resources.grd",
+        "buildflags/BUILD.gn",
+        "buildflags/buildflags.gni",
+        "docs/tutorial/native-cpp-winui-menu.md",
+        "filenames.auto.gni",
+        "filenames.gni",
+        "patches/chromium/.patches",
+        "patches/chromium/feat_add_pretranslate_callback_to_windows_message_pump.patch",
+        "shell/browser/api/electron_api_base_window.cc",
+        "shell/browser/api/electron_api_base_window.h",
+        "shell/browser/electron_browser_main_parts.cc",
+        "shell/browser/native_window.cc",
+        "shell/browser/native_window.h",
+        "shell/browser/native_window_views.cc",
+        "shell/browser/native_window_views.h",
+        "shell/browser/ui/views/root_view.cc",
+        "shell/browser/ui/views/root_view.h",
+        "shell/browser/ui/win/windows_application_menu_model.cc",
+        "shell/browser/ui/win/windows_application_menu_model.h",
+        "shell/browser/ui/win/windows_application_menu_model_unittest.cc",
+        "shell/browser/ui/win/windows_application_menu_renderer.cc",
+        "shell/browser/ui/win/windows_application_menu_renderer.h",
+        "shell/browser/ui/win/windows_application_menu_renderer_native.cc",
+        "shell/browser/ui/win/windows_application_menu_renderer_winui.cc",
+        "shell/browser/ui/win/windows_application_menu_renderer_winui.h",
+        "spec/native-cpp-winui-menu-spec.ts"
+      ],
+      "mustNotContain": [
+        "docs/tutorial/windows-ui-provider.md",
+        "lib/browser/**",
+        "script/windows-menu-comparison/provider-demo/**",
+        "script/windows-menu-comparison/scripts/test-provider-example.ps1",
+        "spec/windows-ui-provider-spec.ts"
+      ]
+    },
+    {
+      "name": "yeelam/winui-menu-combined",
+      "role": "combined-prototype",
+      "owns": [
+        "docs/tutorial/windows-ui-provider.md",
+        "docs/tutorial/native-cpp-winui-menu.md",
+        "lib/browser/**",
+        "BUILD.gn",
+        "build/**",
+        "buildflags/**",
+        "filenames.auto.gni",
+        "filenames.gni",
+        "patches/chromium/**",
+        "shell/browser/**",
+        "spec/native-cpp-winui-menu-spec.ts",
+        "spec/windows-ui-provider-spec.ts",
+        "script/windows-menu-comparison/Assets/**",
+        "script/windows-menu-comparison/comparison-app/**",
+        "script/windows-menu-comparison/provider-demo/**",
+        "script/windows-menu-comparison/scripts/build-menu-variants.ps1",
+        "script/windows-menu-comparison/scripts/deterministic-fingerprint.ps1",
+        "script/windows-menu-comparison/scripts/generate-winui.ps1",
+        "script/windows-menu-comparison/scripts/install-launcher.ps1",
+        "script/windows-menu-comparison/scripts/install-three-way-menu-comparison.ps1",
+        "script/windows-menu-comparison/scripts/start-three-way-menu-apps.ps1",
+        "script/windows-menu-comparison/scripts/test-launcher.ps1",
+        "script/windows-menu-comparison/scripts/test-provider-example.ps1",
+        "script/windows-menu-comparison/shared/**",
+        "script/windows-menu-comparison/unified-launcher/**",
+        "script/windows-menu-comparison/.gitignore",
+        "script/windows-menu-comparison/README.md",
+        "script/windows-menu-comparison/npm-shrinkwrap.json",
+        "script/windows-menu-comparison/package.json"
+      ],
+      "mustNotContain": []
+    }
+  ],
+  "notes": [
+    "The dynwinrt branch intentionally omits the native C++ renderer stack and the Chromium pretranslate patch.",
+    "The native branch intentionally omits the dynwinrt provider loader, provider example, and provider-only smoke test.",
+    "The combined branch intentionally carries both implementations plus the comparison launcher/tooling from f908cfe066."
+  ]
+}
