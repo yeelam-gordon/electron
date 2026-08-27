@@ -45,6 +45,7 @@
 #include <variant>
 #include "shell/browser/ui/views/win_frame_view.h"
 #include "shell/browser/ui/win/taskbar_host.h"
+#include "shell/browser/ui/win/windows_application_menu_renderer.h"
 #include "ui/base/win/shell.h"
 #elif BUILDFLAG(IS_LINUX)
 #include "shell/browser/ui/views/electron_frame_view_linux.h"
@@ -750,7 +751,20 @@ void BaseWindow::SetMenu(v8::Isolate* isolate, v8::Local<v8::Value> value) {
     if (menu->model()->GetItemCount() == 0) {
       RemoveMenu();
     } else {
-      window_->SetMenu(menu->model());
+      std::string error;
+      auto self = weak_factory_.GetWeakPtr();
+      if (!window_->SetMenu(menu->model(), &error)) {
+        isolate->ThrowException(
+            v8::Exception::Error(gin::StringToV8(isolate, error)));
+        return;
+      }
+      if (!self || IsDestroyed())
+        return;
+      if (!window_->IsMenuModelActive(menu->model())) {
+        if (window_->IsMenuModelActive(nullptr))
+          menu_.Clear();
+        return;
+      }
     }
 
     menu_ = menu;
@@ -764,7 +778,9 @@ void BaseWindow::SetMenu(v8::Isolate* isolate, v8::Local<v8::Value> value) {
 
 void BaseWindow::RemoveMenu() {
   menu_.Clear();
-  window_->SetMenu(nullptr);
+  std::string error;
+  if (!window_->SetMenu(nullptr, &error))
+    LOG(ERROR) << "Failed to remove application menu: " << error;
 }
 
 void BaseWindow::SetParentWindow(v8::Local<v8::Value> value,
@@ -1112,6 +1128,68 @@ bool BaseWindow::IsSnapped() const {
   return window_->IsSnapped();
 }
 
+v8::Local<v8::Value> BaseWindow::GetNativeCppWinUiMenuDiagnostics() const {
+  const auto diagnostics = static_cast<NativeWindowViews*>(window_.get())
+                               ->GetWindowsApplicationMenuDiagnostics();
+  v8::Isolate* isolate = JavascriptEnvironment::GetIsolate();
+  auto dict = gin_helper::Dictionary::CreateEmpty(isolate);
+  dict.Set("nativeRendererRequested", diagnostics.native_renderer_requested);
+  dict.Set("nativeRendererCompiled", diagnostics.native_renderer_compiled);
+  dict.Set("nativeRendererActive", diagnostics.native_renderer_active);
+  dict.Set("runtimeInitialized", diagnostics.runtime_initialized);
+  dict.Set("xamlInitialized", diagnostics.xaml_initialized);
+  dict.Set("dispatcherQueueAvailable", diagnostics.dispatcher_queue_available);
+  dict.Set("xamlMetadataProviderInstalled",
+           diagnostics.xaml_metadata_provider_installed);
+  dict.Set("xamlManagerInitialized", diagnostics.xaml_manager_initialized);
+  dict.Set("xamlControlsResourcesInstalled",
+           diagnostics.xaml_controls_resources_installed);
+  dict.Set("xamlRootAvailable", diagnostics.xaml_root_available);
+  dict.Set("menuIsLoaded", diagnostics.menu_is_loaded);
+  dict.Set("containerWindowVisible", diagnostics.container_window_visible);
+  dict.Set("xamlHostWindowVisible", diagnostics.xaml_host_window_visible);
+  dict.Set("menuPopupObserved", diagnostics.menu_popup_observed);
+  dict.Set("renderer", diagnostics.renderer);
+  dict.Set("menuVisible", diagnostics.menu_visible);
+  dict.Set("menuAutoHide", diagnostics.menu_auto_hide);
+  dict.Set("viewsApplicationMenuCompiled",
+           diagnostics.views_application_menu_compiled);
+  dict.Set("buildIdentity", diagnostics.build_identity);
+  dict.Set("viewsMenuBarAttached", diagnostics.views_menu_bar_attached);
+  dict.Set("viewsMenuBarConstructionCount",
+           diagnostics.views_menu_bar_construction_count);
+  dict.Set("viewsMenuBarAttachmentCount",
+           diagnostics.views_menu_bar_attachment_count);
+  dict.Set("viewsNativeMenuAttachmentCount",
+           diagnostics.views_native_menu_attachment_count);
+  dict.Set("viewsSubmenuButtonCount", diagnostics.views_submenu_button_count);
+  dict.Set("winuiMenuBarCount", diagnostics.winui_menu_bar_count);
+  dict.Set("topLevelHeaderCount", diagnostics.top_level_header_count);
+  dict.Set("visibleTopLevelHeaderCount",
+           diagnostics.visible_top_level_header_count);
+  dict.Set("menuHeightDip", diagnostics.menu_height_dip);
+  dict.Set("menuHeightPixels", diagnostics.menu_height_pixels);
+  dict.Set("rootContentInsetDip", diagnostics.root_content_inset_dip);
+  dict.Set("runtimeInitializationCount",
+           diagnostics.runtime_initialization_count);
+  dict.Set("xamlApplicationCount", diagnostics.xaml_application_count);
+  dict.Set("dispatcherQueueCount", diagnostics.dispatcher_queue_count);
+  dict.Set("applicationResourceDictionaryCount",
+           diagnostics.application_resource_dictionary_count);
+  dict.Set("activeHostCount", diagnostics.active_host_count);
+  dict.Set("runtimeThreadId", diagnostics.runtime_thread_id);
+  dict.Set("windowThreadId", diagnostics.window_thread_id);
+  dict.Set("xamlRasterizationScale", diagnostics.xaml_rasterization_scale);
+  dict.Set("menuActualHeightDip", diagnostics.menu_actual_height_dip);
+  dict.Set("menuDesiredHeightDip", diagnostics.menu_desired_height_dip);
+  dict.Set("apartmentType", diagnostics.apartment_type);
+  dict.Set("menuHeightSource", diagnostics.menu_height_source);
+  dict.Set("lastError", diagnostics.last_error);
+  dict.Set("hostBoundsPixels", diagnostics.host_bounds_pixels);
+  dict.Set("contentBoundsDip", diagnostics.content_bounds_dip);
+  return dict.GetHandle();
+}
+
 void BaseWindow::SetAccentColor(gin::Arguments* const args) {
   v8::Local<v8::Value> ac_val;
   args->GetNext(&ac_val);
@@ -1374,6 +1452,8 @@ void BaseWindow::BuildPrototype(v8::Isolate* isolate,
 #if BUILDFLAG(IS_WIN)
       .SetMethod("isSnapped", &BaseWindow::IsSnapped)
       .SetProperty("snapped", &BaseWindow::IsSnapped)
+      .SetMethod("_getNativeCppWinUiMenuDiagnostics",
+                 &BaseWindow::GetNativeCppWinUiMenuDiagnostics)
       .SetMethod("setAccentColor", &BaseWindow::SetAccentColor)
       .SetMethod("getAccentColor", &BaseWindow::GetAccentColor)
       .SetMethod("hookWindowMessage", &BaseWindow::HookWindowMessage)

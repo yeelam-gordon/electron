@@ -4,15 +4,19 @@
 
 #include "shell/browser/ui/views/root_view.h"
 
+#include <algorithm>
 #include <memory>
 
 #include "components/input/native_web_keyboard_event.h"
 #include "shell/browser/native_window.h"
+#if BUILDFLAG(ENABLE_ELECTRON_VIEWS_APPLICATION_MENU)
 #include "shell/browser/ui/views/menu_bar.h"
+#endif
 #include "ui/views/layout/box_layout.h"
 
 namespace electron {
 
+#if BUILDFLAG(ENABLE_ELECTRON_VIEWS_APPLICATION_MENU)
 namespace {
 
 bool IsAltKey(const input::NativeWebKeyboardEvent& event) {
@@ -25,21 +29,22 @@ bool IsAltModifier(const input::NativeWebKeyboardEvent& event) {
 }
 
 }  // namespace
+#endif
 
 RootView::RootView(NativeWindow* window)
     : window_{raw_ref<NativeWindow>::from_ptr(window)},
       main_view_{raw_ref<views::View>::from_ptr(
           AddChildView(std::make_unique<views::View>()))} {
   set_owned_by_client(OwnedByClientPassKey{});
-  views::BoxLayout* layout =
-      SetLayoutManager(std::make_unique<views::BoxLayout>(
-          views::BoxLayout::Orientation::kVertical));
+  layout_ = SetLayoutManager(std::make_unique<views::BoxLayout>(
+      views::BoxLayout::Orientation::kVertical));
   main_view_->SetUseDefaultFillLayout(true);
-  layout->SetFlexForView(&main_view_.get(), 1);
+  layout_->SetFlexForView(&main_view_.get(), 1);
 }
 
 RootView::~RootView() = default;
 
+#if BUILDFLAG(ENABLE_ELECTRON_VIEWS_APPLICATION_MENU)
 void RootView::SetMenu(ElectronMenuModel* menu_model) {
   if (menu_model == nullptr) {
     // Remove accelerators
@@ -50,6 +55,7 @@ void RootView::SetMenu(ElectronMenuModel* menu_model) {
     return;
   }
 
+  ++views_native_menu_attachment_count_;
   RegisterAcceleratorsWithFocusManager(menu_model);
 
   // Do not show menu bar in frameless window.
@@ -58,6 +64,7 @@ void RootView::SetMenu(ElectronMenuModel* menu_model) {
 
   if (!menu_bar_) {
     menu_bar_ = std::make_unique<MenuBar>(&window_.get(), this);
+    ++views_menu_bar_construction_count_;
     menu_bar_->set_owned_by_client(OwnedByClientPassKey{});
     if (!menu_bar_autohide_)
       SetMenuBarVisibility(true);
@@ -86,11 +93,33 @@ void RootView::SetMenuBarVisibility(bool visible) {
   menu_bar_visible_ = visible;
   if (visible) {
     AddChildViewAt(menu_bar_.get(), 0);
+    ++views_menu_bar_attachment_count_;
   } else {
     RemoveChildView(menu_bar_.get());
   }
 
   InvalidateLayout();
+}
+#endif
+
+void RootView::SetExternalTopInset(int inset) {
+  inset = std::max(0, inset);
+  if (external_top_inset_ == inset)
+    return;
+
+  external_top_inset_ = inset;
+  layout_->set_inside_border_insets(
+      gfx::Insets::TLBR(external_top_inset_, 0, 0, 0));
+  InvalidateLayout();
+}
+
+#if BUILDFLAG(ENABLE_ELECTRON_VIEWS_APPLICATION_MENU)
+bool RootView::is_views_menu_bar_attached_for_testing() const {
+  return menu_bar_ && menu_bar_->parent() == this;
+}
+
+int RootView::views_submenu_button_count_for_testing() const {
+  return menu_bar_ ? static_cast<int>(menu_bar_->children().size()) : 0;
 }
 
 void RootView::HandleKeyEvent(const input::NativeWebKeyboardEvent& event) {
@@ -144,6 +173,11 @@ void RootView::HandleKeyEvent(const input::NativeWebKeyboardEvent& event) {
   }
 }
 
+void RootView::ResetAltState() {
+  menu_bar_alt_pressed_ = false;
+}
+#endif
+
 void RootView::RestoreFocus() {
   View* last_focused_view = last_focused_view_tracker_.view();
   if (last_focused_view) {
@@ -151,12 +185,15 @@ void RootView::RestoreFocus() {
         last_focused_view,
         views::FocusManager::FocusChangeReason::kFocusRestore);
   }
+#if BUILDFLAG(ENABLE_ELECTRON_VIEWS_APPLICATION_MENU)
   if (menu_bar_autohide_)
     SetMenuBarVisibility(false);
+#endif
 }
 
-void RootView::ResetAltState() {
-  menu_bar_alt_pressed_ = false;
+void RootView::CaptureFocusForExternalMenu() {
+  if (views::FocusManager* focus_manager = GetFocusManager())
+    last_focused_view_tracker_.SetView(focus_manager->GetFocusedView());
 }
 
 gfx::Size RootView::GetMinimumSize() const {

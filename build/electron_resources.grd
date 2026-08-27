@@ -189,6 +189,9 @@
       <message name="IDS_MAC_NOTIFICATION_SHOW_BUTTON" desc="Label for the default action button inside a macOS notification.">
         Show
       </message>
+      <message name="IDS_APPLICATION_MENU_ACCESSIBLE_NAME" desc="Accessible name for the application's top-level menu bar.">
+        Application menu
+      </message>
     </messages>
     <includes>
       <include name="IDR_CONTENT_SHELL_DEVTOOLS_DISCOVERY_PAGE" file="${target_gen_dir}/shell_devtools_discovery_page.html" use_base_dir="false" type="BINDATA" />

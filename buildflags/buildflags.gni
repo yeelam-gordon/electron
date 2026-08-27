@@ -20,6 +20,18 @@ declare_args() {
   # Enable Prompt API support.
   enable_prompt_api = true
 
+  # Select the native C++/WinRT WinUI application-menu build variant on
+  # Windows. This is an exclusive build identity: when true, the Electron
+  # Views application-menu renderer is not compiled or linked.
+  enable_native_cpp_winui_menu = false
+
+  # Windows App SDK assembly produced by `winapp` and containing include/winrt.
+  electron_winappsdk_dir = ""
+
+  # Emit a linker map for the Electron executable. This is used by the
+  # application-menu build-identity verification.
+  electron_application_menu_link_map = false
+
   # The version of Electron.
   # Packagers and vendor builders should set this in gn args to avoid running
   # the script that reads git tag.
@@ -31,3 +43,6 @@ declare_args() {
   # about the build in the binary.
   electron_vendor_version = ""
 }
+
+enable_electron_views_application_menu =
+    !is_win || !enable_native_cpp_winui_menu

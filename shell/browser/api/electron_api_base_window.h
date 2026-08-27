@@ -274,6 +274,7 @@ class BaseWindow : public gin_helper::TrackableObject<BaseWindow>,
   bool IsSnapped() const;
   void SetAccentColor(gin::Arguments* args);
   v8::Local<v8::Value> GetAccentColor() const;
+  v8::Local<v8::Value> GetNativeCppWinUiMenuDiagnostics() const;
 #endif
 
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_LINUX)
